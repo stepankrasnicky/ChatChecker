@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Take a closer look at an AI answer. Check statements against web sources, inspect confidence, and test code and math.">
+  <title>Chat Checker — A closer look at AI answers</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body class="app-page">
+<a class="skip-link" href="#answer">Skip to answer</a>
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+  <a class="brand" href="/" aria-label="Chat Checker home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M13 5H7a3 3 0 0 0-3 3v16a3 3 0 0 0 3 3h6M21 5h4a3 3 0 0 1 3 3v16a3 3 0 0 1-3 3h-4M11 15l4 4L24 10"/></svg><span>Chat Checker</span></a>
+  <button id="close-navigation" class="mobile-close quiet-button" type="button" aria-label="Close navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+  <nav aria-label="Checks">
+    <button id="new-check" class="nav-item" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New check</button>
+    <button id="sample-button" class="nav-item" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>Try an example</button>
+    <button id="usage-button" class="nav-item" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Usage</button>
+  </nav>
+  <p class="sidebar-note">Find the facts.<br>Keep your judgment.</p>
+  <div class="sidebar-bottom">
+    <button id="connections-button" class="nav-item" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 4-4M9 15l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M15 9l1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/></svg>API connections</button>
+    <button id="guide-button" class="nav-item" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4M12 16v.1"/></svg>How it works</button>
+    <button id="settings-button" class="nav-item" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m9 3-1 3-3 1-2 3 2 3 1 4 4 1 3 3 3-2 3-1 1-4 1-3-2-3-3-1-2-3Z"/></svg>Settings</button>
+    <a id="account-nav" class="nav-item account-nav" href="/login">Sign in</a>
+  </div>
+</aside>
+<button id="nav-scrim" class="nav-scrim" type="button" aria-label="Close navigation" hidden></button>
+<main class="app-main">
+  <header class="workspace-topbar"><button id="open-navigation" class="mobile-menu quiet-button" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span>New check</span></header>
+  <div class="work-area">
+    <section class="intro" aria-labelledby="page-title"><h1 id="page-title">Chat Checker</h1><p class="intro-copy">Give an AI answer a second look.</p></section>
+    <div id="account-banner" hidden></div>
+    <form id="check-form" class="workspace">
+      <section class="composer" aria-label="Answer to check">
+        <label for="answer">What would you like to check?</label>
+        <textarea id="answer" name="answer" placeholder="Paste an AI answer here…" spellcheck="false" aria-describedby="input-hint input-count" required></textarea>
+        <div class="editor-bottom"><span id="input-hint">Paste an answer, rather than a question.</span><span id="input-count">0 / 12,000</span></div>
+        <div class="composer-tools">
+          <div class="model-controls">
+            <div class="select-control"><label for="model">AI model</label><select id="model" name="model" disabled><option>Loading models…</option></select></div>
+            <div class="select-control"><label for="reasoning">Reasoning</label><select id="reasoning" name="reasoning" aria-describedby="reasoning-note" disabled><option value="default">Model default</option></select></div>
+          </div>
+          <button id="check-button" class="primary-button" type="submit" disabled>Check answer <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+      <div id="check-output" class="check-output">
+        <section id="progress" class="progress-panel" aria-label="Check progress" hidden>
+          <div class="progress-copy"><strong id="progress-message" role="status" aria-live="polite">Preparing your check…</strong><span id="elapsed" aria-label="Elapsed time">0s</span></div>
+          <button id="cancel-check" class="secondary-button" type="button">Cancel</button>
+          <progress id="progress-bar" max="100" value="0" aria-label="Check steps completed" aria-describedby="progress-message"></progress>
+          <p class="progress-help">Steps show work completed, not time remaining.</p>
+        </section>
+        <div id="notice" class="error-box" role="alert" tabindex="-1" hidden></div>
+        <section id="results" class="results" aria-labelledby="result-heading" tabindex="-1" hidden></section>
+      </div>
+      <div class="check-options">
+        <fieldset id="check-modes" aria-label="Checking mode"><legend class="sr-only">Checking mode</legend></fieldset>
+        <label class="consistency-option" for="consistency"><input id="consistency" name="consistency" type="checkbox"><span>Consistency</span></label>
+      </div>
+      <p id="mode-note" class="mode-note">Choose how you want to examine this answer.</p>
+      <details class="advanced-options"><summary>Check options</summary>
+        <label id="free-models-row" class="model-filter" hidden><input id="free-models" type="checkbox"> Gemini: free-tier options</label>
+        <p id="model-access-note" class="mode-note" hidden></p>
+        <p id="reasoning-note" class="mode-note">Choose how much thinking the model should use.</p>
+        <p class="guide-note">Consistency compares up to five claims with two extra reviews. Agreement is not proof.</p>
+      </details>
+      <p id="request-estimate" class="button-note"></p>
+    </form>
+    <div class="empty-suggestions"><span>Try an example</span><button type="button" data-example-stage="1" class="text-button">Confidence →</button><button type="button" data-example-stage="2" class="text-button">Web Check →</button><button type="button" data-example-stage="3" class="text-button">Code &amp; Math →</button></div>
+    <p class="privacy-note">Your text goes to your selected AI provider. Web searches use Tavily.<br>Leave out passwords, API keys, and other private information.</p>
+    <noscript><p class="error-box">Enable JavaScript to use Chat Checker.</p></noscript>
+  </div>
+  <footer><span>You choose when to check. No automatic retries.</span><span>Answers aren’t saved by Chat Checker</span></footer>
+</main>
+  <dialog id="examples-dialog" aria-labelledby="examples-title">
+    <div class="dialog-heading"><h2 id="examples-title">Try an example</h2><button id="close-examples" class="quiet-button" type="button" aria-label="Close examples"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    <p class="guide-lead">Five starting points for each check. Some contain deliberate mistakes.</p>
+    <fieldset id="example-modes" class="example-modes"><legend class="sr-only">Examples for a check</legend></fieldset>
+    <div id="example-list" class="example-list"></div>
+    <p class="guide-note">Choosing an example replaces the paste box and selects its check. Nothing runs until you click <strong>Check answer</strong>.</p>
+  </dialog>
+  <dialog id="settings-dialog" aria-labelledby="preferences-title">
+    <div class="dialog-heading"><h2 id="preferences-title">Settings</h2><button id="close-settings" class="quiet-button" type="button" aria-label="Close settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    <p class="guide-lead">Appearance, your account, and AI connections.</p>
+    <fieldset id="theme-options" class="theme-options">
+      <legend>Appearance</legend>
+      <label class="theme-option"><input type="radio" name="theme" value="system"><span class="theme-swatch system-swatch" aria-hidden="true"></span><strong>System</strong><small>Match your device</small></label>
+      <label class="theme-option"><input type="radio" name="theme" value="light"><span class="theme-swatch light-swatch" aria-hidden="true"></span><strong>Light</strong><small>Bright and clear</small></label>
+      <label class="theme-option"><input type="radio" name="theme" value="dark"><span class="theme-swatch dark-swatch" aria-hidden="true"></span><strong>Dark</strong><small>A darker workspace</small></label>
+    </fieldset>
+    <p id="theme-feedback" class="guide-note" role="status">Your theme choice is saved in this browser. Answers and results are never saved.</p>
+
+    <section id="account-section" class="preferences-section" aria-labelledby="account-heading">
+      <h3 id="account-heading">Your account</h3><p id="account-description" class="guide-note">Loading your account…</p>
+      <div class="connection-actions"><a id="account-link" class="text-button" href="/login">Sign in or create an account →</a><a id="password-link" class="text-button" href="/login?reset=1" hidden>Change password</a><button id="sign-out" class="text-button" type="button" hidden>Sign out</button></div>
+    </section>
+    <section class="preferences-section" aria-labelledby="connections-heading">
+      <h3 id="connections-heading">AI connections</h3><p class="guide-note">Bring your own API keys. Each connection uses your provider’s usage limits and billing.</p>
+      <div id="connection-feedback" class="guide-note" role="status"></div><div id="provider-connections" class="provider-connections"></div>
+      <details class="account-help"><summary>What about ChatGPT, Codex and Claude accounts?</summary>
+        <p>OpenAI API keys connect supported GPT and Codex API models. They are separate from signing into ChatGPT.</p>
+        <p>Official ChatGPT sign-in needs an application registration; it is not enabled here yet. <a href="https://developers.openai.com/siwc" target="_blank" rel="noopener noreferrer">About ChatGPT sign-in ↗</a></p>
+        <p>For Claude, connect a Claude Console API key. We don’t ask for your Claude or Google password.</p>
+      </details>
+    </section>
+  </dialog>
+  <dialog id="usage-dialog" aria-labelledby="usage-title">
+    <div class="dialog-heading"><h2 id="usage-title">Usage</h2><button id="close-usage" class="quiet-button" type="button" aria-label="Close usage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    <p class="guide-lead">Your daily Chat Checker allowance.</p>
+    <div class="usage-controls"><div><label class="model-label" for="usage-model">AI model</label><select id="usage-model"></select></div><button id="usage-refresh" class="secondary-button" type="button">Refresh</button></div>
+    <p id="usage-status" class="guide-note" role="status">Reading local counters…</p>
+    <div id="usage-body" hidden>
+      <p id="usage-scope" class="guide-note"></p>
+      <div id="usage-cards" class="usage-cards"></div>
+      <p id="usage-window" class="guide-note"></p>
+      <section class="usage-provider-note"><h3>Provider quotas are separate</h3><p>Remaining provider quota and billing credits are not available here. Your provider may stop a request even when this local allowance has room. Check your provider account for its actual limits.</p></section>
+      <h3 class="usage-cost-title">Maximum requests per check</h3>
+      <table class="usage-table"><thead><tr><th scope="col">Check</th><th scope="col">AI</th><th scope="col">Searches</th></tr></thead><tbody id="usage-costs"></tbody></table>
+      <p id="usage-explanation" class="guide-note"></p>
+      <p id="usage-counting-note" class="guide-note"></p>
+      <p class="guide-note">Model lookup, saving connections, opening this dashboard, and local code/math execution do not use these AI or search counters.</p>
+      <p id="usage-updated" class="usage-updated"></p>
+    </div>
+  </dialog>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-heading"><h2 id="guide-title">A quick guide</h2><button id="close-guide" class="quiet-button" type="button" aria-label="Close guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    <p class="guide-lead">A second opinion for an AI answer, with the reasons behind it.</p>
+    <ol class="guide-steps"><li><strong>Paste an answer.</strong> Use text from an AI conversation. This tool checks statements; it doesn't answer questions.</li><li><strong>Choose a check.</strong> Pick the level of checking you need, then click <b>Check answer</b>.</li><li><strong>Read beyond the label.</strong> Start with the summary. Open the full report for reasons, quoted evidence, and source links.</li></ol>
+    <dl><dt>Confidence</dt><dd>The AI's opinion. No web sources are checked.</dd><dt>Web Check</dt><dd>Compares statements with retrieved sources. Supported means the model found supporting evidence; it isn't proof.</dd><dt>Code &amp; Math</dt><dd>Adds arithmetic checks and runs JavaScript or Python examples. Docker is needed only for code execution. Code must be in labeled Markdown code blocks; a following output block gives the expected result.</dd></dl>
+    <p class="guide-note"><strong>Reasoning</strong> controls the model's thinking effort. Higher levels can take longer and use more tokens; they do not add requests or raise daily limits. Only supported levels can be selected. Model default preserves the provider's behavior. The existing response-size and time limits still apply, so high effort can run out of room or time before finishing.</p>
+    <p class="guide-note"><strong>Consistency check</strong> is optional and off by default. It asks the selected model about up to five claims in two different ways. It adds up to two AI requests. Agreement is not proof; disagreement may lower model confidence. Source and code results are preserved.</p>
+    <p class="guide-note">Unverified does not mean false. An incomplete check is labeled. A matching code example doesn't prove a whole program works.</p>
+    <p class="guide-note">Signed-in users manage API keys in Settings. Local mode uses the project's private settings. Results stay in this tab until you check again or reload. No answer history is stored.</p>
+  </dialog>
+
+  <dialog id="connection-dialog" aria-labelledby="connection-title">
+    <div class="dialog-heading"><h2 id="connection-title">Connect a provider</h2><button id="close-connection" class="quiet-button" type="button" aria-label="Close connection"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    <form id="connection-form" class="connection-form">
+      <input id="connection-provider" type="hidden">
+      <label for="connection-key">API key</label><input id="connection-key" type="password" autocomplete="new-password" spellcheck="false" minlength="12" maxlength="4096" aria-describedby="connection-key-error" required>
+      <p id="connection-key-error" class="error-box" role="alert" hidden></p>
+      <div id="connection-model-row"><label for="connection-model">Model ID</label><input id="connection-model" type="text" autocomplete="off" spellcheck="false" maxlength="160" required><small>Copy the exact model ID from your provider. Choose a text model that supports JSON output.</small></div>
+      <div id="gemini-models-row" hidden>
+        <button id="discover-models" class="secondary-button" type="button">Find models</button>
+        <label class="model-filter"><input id="gemini-free-only" type="checkbox" checked> Show models with a free tier</label>
+        <label for="gemini-model">Default model</label>
+        <select id="gemini-model" disabled><option value="">Paste a key to find models</option></select>
+        <small>You can switch models later without replacing the key.</small>
+        <p class="guide-note">Google does not report your billing tier or remaining quota through model lookup. Free-tier models can still be billed on paid projects. <a href="https://aistudio.google.com/projects" target="_blank" rel="noopener noreferrer">Check your tier in AI Studio ↗</a></p>
+      </div>
+      <p id="connection-form-message" class="guide-note" role="status"></p><button id="save-connection" class="primary-button" type="submit">Save connection →</button>
+    </form>
+  </dialog>
+
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Keep private settings out of Git.
+.env
+.env.*
+
+# Allow a shareable template containing only placeholder values.
+!.env.example
+
+# Local request-attempt timestamps (no keys or pasted answers).
+.chatchecker/

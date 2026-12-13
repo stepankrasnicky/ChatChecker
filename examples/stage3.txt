@@ -1,0 +1,15 @@
+2 + 2 = 5
+
+```javascript
+console.log(2 + 2)
+```
+```output
+4
+```
+
+```python
+print(sum([1, 2, 3]))
+```
+```output
+6
+```
